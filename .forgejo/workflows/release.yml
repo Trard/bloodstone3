@@ -1,0 +1,51 @@
+name: Publish versioned resource pack
+on:
+  push:
+    tags: ['**']
+  workflow_dispatch: {}
+
+jobs:
+  release:
+    if: ${{ github.event_name == 'workflow_dispatch' || (startsWith(github.ref, 'refs/tags/') && !github.event.deleted) }}
+    runs-on: mirror
+    steps:
+      - name: Prepare runner
+        run: apk add --no-cache python3 curl
+
+      - name: Checkout from Forgejo
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git fetch --depth=1 origin "$GITHUB_REF"
+          git checkout --quiet --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "$GITHUB_SHA^{commit}")"
+
+      - name: Load verified PackSquash 0.4.1 from Forgejo
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsS --retry 2 "$GITHUB_SERVER_URL/api/packages/BloodStone/generic/packsquash/0.4.1/packsquash-x86_64-unknown-linux-musl.zip" -o packsquash.zip
+          echo '9898d771ec4faa2528e768610c99997f94cae570ee867b4af1b8aa56cce44ce4  packsquash.zip' | sha256sum -c -
+          python3 -m zipfile -e packsquash.zip .
+          chmod +x packsquash
+          ./packsquash --version
+
+      - name: Check release directory and deployment key
+        env:
+          PACK_DEPLOY_KEY: ${{ secrets.PACK_DEPLOY_KEY }}
+        run: bash scripts/publish_resourcepack.sh check
+
+      - name: Build, verify and attach BloodStone.zip to the Forgejo release
+        if: ${{ github.event_name == 'push' }}
+        env:
+          RELEASE_TOKEN: ${{ github.token }}
+        run: bash scripts/forgejo_pack_release.sh
+
+      - name: Publish the versioned URL on resources2
+        if: ${{ github.event_name == 'push' }}
+        env:
+          PACK_DEPLOY_KEY: ${{ secrets.PACK_DEPLOY_KEY }}
+        run: bash scripts/publish_resourcepack.sh

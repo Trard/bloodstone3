@@ -1,0 +1,18 @@
+pack_directory = '.'
+output_file_path = 'BloodStone.zip'
+never_store_squash_times = true
+
+['assets/eventvehicles/textures/misc/tank_scope*.png']
+skip_alpha_optimizations = true
+color_quantization_target = 'none'
+
+['1.21.*/**']
+force_include = true
+['26.3/**']
+force_include = true
+['join-screen/**']
+force_include = true
+['join-26_1/**']
+force_include = true
+['join-26_2/**']
+force_include = true
