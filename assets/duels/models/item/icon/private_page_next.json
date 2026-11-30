@@ -1,0 +1,9 @@
+{
+  "parent": "duels:item/icon/custom_page_next_active",
+  "display": {
+    "gui": {
+      "translation": [-6, -2.5, 0],
+      "scale": [1.75, 0.8125, 1]
+    }
+  }
+}
